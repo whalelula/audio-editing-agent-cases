@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Audio Editing Agent Cases · Official Baseline · 69e897fff1844435bec795ad</title>
+<style>
+
+:root {
+  --bg: #f5f7fb;
+  --surface: #ffffff;
+  --surface-2: #f1f5f9;
+  --surface-3: #e2e8f0;
+  --border: #dfe5ef;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-2: #334155;
+  --text-3: #64748b;
+  --accent: #2563eb;
+  --accent-soft: #eff6ff;
+  --accent-border: #bfdbfe;
+  --green: #059669;
+  --green-soft: #ecfdf5;
+  --green-border: #a7f3d0;
+  --amber: #d97706;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+  --red: #dc2626;
+  --red-soft: #fef2f2;
+  --red-border: #fecaca;
+  --purple: #7c3aed;
+  --purple-soft: #f5f3ff;
+  --purple-border: #ddd6fe;
+  --cyan: #0891b2;
+  --cyan-soft: #ecfeff;
+  --cyan-border: #a5f3fc;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+  --radius: 14px;
+  --radius-sm: 9px;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+[data-theme="dark"] {
+  --bg: #0b1120;
+  --surface: #131c31;
+  --surface-2: #1a2540;
+  --surface-3: #243356;
+  --border: #263554;
+  --border-strong: #384d77;
+  --text: #f1f5f9;
+  --text-2: #cbd5e1;
+  --text-3: #94a3b8;
+  --accent: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-border: rgba(96, 165, 250, 0.36);
+  --green: #34d399;
+  --green-soft: rgba(16, 185, 129, 0.15);
+  --green-border: rgba(52, 211, 153, 0.35);
+  --amber: #fbbf24;
+  --amber-soft: rgba(245, 158, 11, 0.15);
+  --amber-border: rgba(251, 191, 36, 0.35);
+  --red: #f87171;
+  --red-soft: rgba(239, 68, 68, 0.15);
+  --red-border: rgba(248, 113, 113, 0.35);
+  --purple: #a78bfa;
+  --purple-soft: rgba(139, 92, 246, 0.18);
+  --purple-border: rgba(167, 139, 250, 0.36);
+  --cyan: #22d3ee;
+  --cyan-soft: rgba(6, 182, 212, 0.15);
+  --cyan-border: rgba(34, 211, 238, 0.35);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: var(--sans); font-size: 14px; line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
+}
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.mono { font-family: var(--mono); }
+
+.topbar {
+  position: sticky; top: 0; z-index: 60;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.brand-logo {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 13px;
+  letter-spacing: -0.02em;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.28);
+}
+.brand h1 { font-size: 16.5px; margin: 0; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+.brand p { font-size: 11.5px; margin: 1px 0 0 0; color: var(--text-3); line-height: 1.3; }
+
+.method-switcher {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  padding: 4px; border-radius: 11px;
+}
+.method-tab {
+  appearance: none; border: 1px solid transparent; background: transparent;
+  color: var(--text-2); font-family: var(--sans); font-size: 13px; font-weight: 600;
+  padding: 7px 14px; border-radius: 8px; cursor: pointer;
+  transition: all 0.16s ease; text-decoration: none !important;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+}
+.method-tab:hover { color: var(--text); background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.method-tab.active {
+  background: var(--surface); color: var(--accent);
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-sm);
+}
+.method-dot { width: 7px; height: 7px; border-radius: 999px; flex-shrink: 0; }
+.dot-baseline { background: #64748b; }
+.dot-v1 { background: #2563eb; }
+.dot-v2 { background: #7c3aed; }
+
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  border: 1px solid transparent; white-space: nowrap;
+}
+.badge-completed { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+.badge-uncertain { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+.badge-fail, .badge-error { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
+.badge-mod { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+.badge-comp { background: var(--purple-soft); color: var(--purple); border-color: var(--purple-border); }
+.badge-neutral { background: var(--surface-2); color: var(--text-2); border-color: var(--border); }
+.badge-qwen { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+.badge-gemini { background: var(--purple-soft); color: var(--purple); border-color: var(--purple-border); }
+
+.badge-role-router { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; }
+.badge-role-worker { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff; }
+.badge-tool-delegate { background: var(--purple-soft); color: var(--purple); border-color: var(--purple-border); }
+.badge-tool-deliver { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+.badge-tool-fail { background: var(--red-soft); color: var(--red); border-color: var(--red-border); }
+.badge-tool-python { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+[data-theme="dark"] .badge-tool-python { background: rgba(245,158,11,0.18); color: #fbbf24; border-color: rgba(251,191,36,0.35); }
+.badge-tool-analyze { background: var(--cyan-soft); color: var(--cyan); border-color: var(--cyan-border); }
+.badge-tool-edit { background: var(--purple-soft); color: var(--purple); border-color: var(--purple-border); }
+.badge-tool-generate { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+.badge-tool-review { background: var(--green-soft); color: var(--green); border-color: var(--green-border); }
+.badge-tool-skill { background: var(--surface-2); color: var(--text-3); border-color: var(--border); }
+.badge-tool-control { background: var(--surface-2); color: var(--text-2); border-color: var(--border-strong); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 500;
+  cursor: pointer; transition: all 0.15s ease; text-decoration: none !important;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.06); background: var(--accent); color: #fff; }
+.btn.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+
+.audio-card {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0;
+}
+.audio-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.audio-title { font-size: 12px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; word-break: break-word; }
+.audio-meta { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+.wave-wrap { position: relative; height: 36px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; overflow: hidden; }
+.wave-canvas { width: 100%; height: 100%; display: block; }
+.audio-card audio { width: 100%; height: 34px; outline: none; }
+.score-bar { height: 5px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+@media (max-width: 768px) {
+  .topbar { padding: 10px 14px; gap: 10px; }
+  .method-switcher { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .method-tab { padding: 8px 6px; font-size: 12px; min-height: 38px; }
+}
+
+.page-shell { max-width: 1520px; margin: 0 auto; padding: 16px 20px 64px; }
+.hero-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow-sm); margin-bottom: 16px; }
+.instruction-banner {
+  background: var(--accent-soft); border: 1px solid var(--accent-border); border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm); padding: 12px 14px; font-size: 14.5px; font-weight: 500;
+  white-space: pre-wrap; word-break: break-word; margin-bottom: 14px;
+}
+.ab-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 14px; }
+
+.hero-metrics-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;
+}
+.hero-judge-pill {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+}
+.hero-judge-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; }
+.hero-judge-vals { display: flex; align-items: center; gap: 14px; font-family: var(--mono); font-size: 13px; flex-wrap: wrap; }
+.hero-stat-pill {
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; gap: 4px;
+}
+.hero-stat-k { font-size: 11.5px; color: var(--text-3); font-weight: 600; }
+.hero-stat-v { font-family: var(--mono); font-size: 16px; font-weight: 800; }
+
+.workspace { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1024px) { .workspace { grid-template-columns: 1fr; } }
+.sidebar { position: sticky; top: 68px; max-height: calc(100vh - 84px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 1024px) { .sidebar { position: static; max-height: none; } }
+.side-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow-sm); }
+.side-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); margin: 0 0 10px 0; display: flex; justify-content: space-between; align-items: center; }
+
+.minimap-group-title { font-size: 11px; font-weight: 700; padding: 4px 6px; border-radius: 5px; margin: 6px 0 4px 0; display: flex; justify-content: space-between; }
+.minimap-group-title.router { background: var(--accent-soft); color: var(--accent); }
+.minimap-group-title.worker { background: var(--purple-soft); color: var(--purple); }
+.minimap-list { display: flex; flex-direction: column; gap: 3px; max-height: 360px; overflow-y: auto; }
+.minimap-item { display: flex; align-items: center; gap: 7px; padding: 4px 7px; border-radius: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; border: 1px solid transparent; }
+.minimap-item:hover { background: var(--surface-2); border-color: var(--border); }
+.minimap-step { font-family: var(--mono); font-weight: 700; font-size: 11px; color: var(--text-3); min-width: 34px; }
+.minimap-tools { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
+.minimap-dur { font-family: var(--mono); font-size: 10.5px; color: var(--text-3); }
+
+.traj-toolbar {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.filter-checks { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; }
+.filter-checks label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+.select-input { padding: 5px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 12px; }
+
+.role-section { margin-bottom: 22px; }
+.role-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 11px 15px; border-radius: var(--radius); margin-bottom: 10px;
+  border: 1px solid var(--border); background: var(--surface);
+}
+.role-banner.is-router { border-left: 5px solid var(--accent); background: linear-gradient(90deg, var(--accent-soft), var(--surface)); }
+.role-banner.is-worker { border-left: 5px solid var(--purple); background: linear-gradient(90deg, var(--purple-soft), var(--surface)); }
+.role-banner.is-worker-fail { border-left: 5px solid var(--red); background: linear-gradient(90deg, var(--red-soft), var(--surface)); }
+
+.worker-brief-box {
+  background: var(--surface); border: 1px solid var(--purple-border); border-radius: var(--radius-sm);
+  padding: 11px 14px; margin-bottom: 10px; font-size: 12.5px; word-break: break-word;
+}
+
+.step-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 11px; box-shadow: var(--shadow-sm); overflow: hidden; scroll-margin-top: 76px; }
+.step-header { background: var(--surface-2); padding: 9px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; user-select: none; flex-wrap: wrap; }
+.step-header:hover { background: var(--surface-3); }
+.step-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.step-num { font-family: var(--mono); font-weight: 800; font-size: 12px; background: var(--accent); color: #fff; padding: 2px 8px; border-radius: 6px; }
+.step-num.is-worker { background: var(--purple); }
+.step-body { padding: 13px; display: flex; flex-direction: column; gap: 11px; }
+.step-card.collapsed .step-body { display: none; }
+
+.reasoning-box { background: var(--amber-soft); border: 1px solid var(--amber-border); border-radius: var(--radius-sm); padding: 10px 12px; }
+.reasoning-label { font-size: 11px; font-weight: 700; color: var(--amber); text-transform: uppercase; margin-bottom: 5px; }
+.reasoning-text { font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+.assistant-box { background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: var(--radius-sm); padding: 10px 12px; white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+
+.tool-card { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); overflow: hidden; }
+.tool-card.is-error { border-color: var(--red-border); }
+.tool-card.is-delegate { border-left: 4px solid var(--purple); }
+.tool-head { background: var(--surface-2); padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+.tool-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.tool-kv { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 10px; font-size: 12.5px; }
+@media (max-width: 560px) { .tool-kv { grid-template-columns: 1fr; } }
+.tool-kv-k { color: var(--text-3); font-family: var(--mono); font-size: 11.5px; }
+.tool-kv-v { color: var(--text); word-break: break-word; white-space: pre-wrap; }
+
+.delegation-box {
+  background: color-mix(in srgb, var(--purple-soft) 50%, var(--surface));
+  border: 1px solid var(--purple-border); border-radius: var(--radius-sm); padding: 10px 12px;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.perception-box {
+  background: color-mix(in srgb, var(--green-soft) 40%, var(--surface));
+  border: 1px solid var(--green-border); border-radius: var(--radius-sm); padding: 9px 11px; font-size: 12.5px;
+}
+details.raw-details { border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); }
+details.raw-details summary { padding: 6px 10px; font-size: 11.5px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+pre.code-block { margin: 0; padding: 10px; font-family: var(--mono); font-size: 11.5px; line-height: 1.45; overflow-x: auto; max-height: 360px; border-top: 1px solid var(--border); background: var(--surface); color: var(--text); white-space: pre-wrap; word-break: break-word; }
+.review-box { border-radius: var(--radius-sm); padding: 10px 12px; border: 1px solid var(--border); background: var(--surface-2); }
+.review-box.pass { border-color: var(--green-border); background: var(--green-soft); }
+.review-box.fail { border-color: var(--red-border); background: var(--red-soft); }
+
+.todo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; }
+.todo-item { display: flex; align-items: flex-start; gap: 7px; padding: 4px 6px; border-radius: 6px; background: var(--surface-2); }
+.playlist-track { position: relative; height: 28px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 6px; overflow: hidden; }
+.playlist-clip { position: absolute; top: 2px; bottom: 2px; background: var(--accent); color: #fff; font-size: 10.5px; font-family: var(--mono); padding: 0 6px; border-radius: 4px; display: flex; align-items: center; overflow: hidden; white-space: nowrap; }
+
+.rubric-row { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 11px 13px; margin-bottom: 8px; background: var(--surface-2); }
+.rubric-row.r-both-pass { border-left: 4px solid var(--green); }
+.rubric-row.r-both-fail { border-left: 4px solid var(--red); }
+.rubric-row.r-split { border-left: 4px solid var(--amber); }
+.rubric-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.rubric-judges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rubric-reason { margin-top: 6px; font-size: 12px; color: var(--text-2); background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; line-height: 1.5; }
+
+.inline-audios { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+.summary-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; white-space: pre-wrap; font-size: 13px; line-height: 1.6; word-break: break-word; }
+.audio-card.is-output-artifact { border-color: var(--green-border); background: color-mix(in srgb, var(--green-soft) 55%, var(--surface-2)); }
+.audio-card.is-slice-artifact { border-color: var(--cyan-border); background: color-mix(in srgb, var(--cyan-soft) 45%, var(--surface-2)); }
+.audio-role-pill { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 5px; font-size: 10.5px; font-weight: 700; }
+.audio-role-out { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+.audio-role-in { background: var(--surface-3); color: var(--text-2); border: 1px solid var(--border); }
+.audio-role-slice { background: var(--cyan-soft); color: var(--cyan); border: 1px solid var(--cyan-border); }
+
+.nav-meta-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin-bottom: 12px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow-sm);
+}
+@media (max-width: 640px) {
+  .page-shell { padding: 12px 12px 48px; }
+  .hero-card { padding: 14px; }
+  .ab-grid { grid-template-columns: 1fr; }
+  .inline-audios { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <a class="btn" href="../../index.html?method=official-baseline">← Audio Editing Agent Cases</a>
+  </div>
+
+  <nav class="method-switcher" aria-label="Switch Method for Same Sample"><a class="method-tab active" href="../../official-baseline/samples/69e897fff1844435bec795ad.html"><span class="method-dot dot-baseline"></span>Official Baseline</a><a class="method-tab" href="../../method-v1/samples/69e897fff1844435bec795ad.html"><span class="method-dot dot-v1"></span>Method v1</a><a class="method-tab" href="../../method-v2/samples/69e897fff1844435bec795ad.html"><span class="method-dot dot-v2"></span>Method v2</a></nav>
+
+  <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+    <a class="btn" id="btnPrev" href="#">← 上一条</a>
+    <span class="mono" style="font-size:12px;color:var(--text-3);" id="topIdx"></span>
+    <a class="btn" id="btnNext" href="#">下一条 →</a>
+    <button class="btn" id="btnTheme" onclick="toggleTheme()">切换深色</button>
+  </div>
+</header>
+
+<div class="page-shell">
+  <div class="nav-meta-bar">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <span class="mono" style="font-weight:800;font-size:14.5px;" id="topTitle"></span>
+      <span class="badge badge-mod" id="topMod"></span>
+      <span class="badge badge-comp" id="topComp"></span>
+      <span id="topRoleBadges" style="display:inline-flex;gap:6px;flex-wrap:wrap;"></span>
+    </div>
+    <span style="font-size:12px;color:var(--text-3);">MMAE Holdout 50 · Official Baseline</span>
+  </div>
+
+  <section class="hero-card" id="heroSection"></section>
+
+  <section class="workspace">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main-col">
+      <div class="traj-toolbar">
+        <div class="filter-checks">
+          <label><input type="checkbox" id="chkReasoning" checked onchange="applyFilters()"> 思考 (Reasoning)</label>
+          <label><input type="checkbox" id="chkSkills" onchange="applyFilters()"> Skill 加载</label>
+          <label><input type="checkbox" id="chkAudio" checked onchange="applyFilters()"> 内联音频</label>
+          <select id="roleFilter" class="select-input" onchange="applyFilters()">
+            <option value="all">全部角色</option>
+            <option value="router">仅主会话</option>
+            <option value="worker">仅 Workers</option>
+          </select>
+          <select id="catFilter" class="select-input" onchange="applyFilters()">
+            <option value="all">全部工具类别</option>
+            <option value="delegate">委派 Worker</option>
+            <option value="review">听觉审查</option>
+            <option value="analyze">分析 / 转写</option>
+            <option value="edit">分离 / 编辑</option>
+            <option value="generate">生成模型</option>
+            <option value="python">Python DSP</option>
+            <option value="control">控制 / 规划</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn" onclick="expandAll(true)">全部展开</button>
+          <button class="btn" onclick="expandAll(false)">全部折叠</button>
+        </div>
+      </div>
+
+      <div id="timelineArea"></div>
+      <div id="subSessionsArea"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+const S = {"exp_name":"Official Baseline","index":35,"total_count":50,"sample_id":"69e897fff1844435bec795ad","modality":"music","complexity":"single","instruction":"Add a humorous background music to this stand-up comedy audio.","status":"completed","summary":"Official Baseline (reduction: None, fallback: {'tool': 'generative_edit', 'args': {'instruction': 'Add a humorous background music to this stand-up comedy audio.'}})","final_response":"","review":null,"metrics":{"IFR":0.0,"CR":1.0,"EMR":0,"has_prediction":true},"original_sample_id":"input1","reference_sample_id":null,"output_audio_id":"output","playlist":{},"audio_catalog":{"input1":{"id":"input1","kind":"asset","role":"original","owner_role":"router","label":"Input 1 (audio1.wav)","rel_from_index":"audio/69e897fff1844435bec795ad/input1.mp3","rel_from_sample":"../audio/69e897fff1844435bec795ad/input1.mp3","is_final":false,"duration":13.596,"sample_rate":48000,"channels":2,"peaks":[0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.002,0.002,0.002,0.002,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.0,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.003,0.003,0.004,0.003,0.002,0.001,0.001,0.001,0.001,0.001,0.001,0.002,0.001,0.001,0.001,0.002,0.001,0.001,0.002,0.002,0.001,0.002,0.002,0.005,0.003,0.003,0.001,0.001,0.001,0.001,0.002,0.024],"size_kb":160.1},"output":{"id":"output","kind":"output","role":"final_render","owner_role":"router","label":"Final Output (Baseline)","rel_from_index":"audio/69e897fff1844435bec795ad/output.mp3","rel_from_sample":"../audio/69e897fff1844435bec795ad/output.mp3","is_final":true,"duration":13.596,"sample_rate":48000,"channels":2,"peaks":[0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.002,0.002,0.002,0.002,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.0,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.001,0.003,0.003,0.004,0.003,0.002,0.001,0.001,0.001,0.001,0.001,0.001,0.002,0.001,0.001,0.001,0.002,0.001,0.001,0.002,0.002,0.001,0.002,0.002,0.005,0.003,0.003,0.001,0.001,0.001,0.001,0.002,0.024],"size_kb":160.1}},"main_session":{"session_id":"baseline-69e897fff1844435bec795ad","delegation_depth":0,"steps":[{"step":1,"turn":1,"start_time":null,"end_time":null,"duration_sec":null,"reasoning":[],"assistant_text":[],"tool_calls":[{"call_id":"base_step_1","step":1,"name":"generative_edit","category":"edit","category_label":"AuK 生成编辑 (Baseline)","arguments":{"instruction":"Add light, humorous, playful background music (comedic sitcom-style underscore) behind the existing stand-up comedy speech, keeping the voice clear and prominent."},"perception":null,"raw_arguments":{"instruction":"Add light, humorous, playful background music (comedic sitcom-style underscore) behind the existing stand-up comedy speech, keeping the voice clear and prominent."},"call_time":null,"result_time":null,"duration_sec":null,"result_text":"","result_json":null,"is_error":false,"audio_refs":[{"direction":"input","id":"input1"}]}],"todos":null},{"step":2,"turn":1,"start_time":null,"end_time":null,"duration_sec":null,"reasoning":[],"assistant_text":[],"tool_calls":[{"call_id":"base_step_2","step":2,"name":"generative_edit","category":"edit","category_label":"AuK 生成编辑 (Baseline)","arguments":{"instruction":"Add a funny comedic background music track playing softly under the speech."},"perception":null,"raw_arguments":{"instruction":"Add a funny comedic background music track playing softly under the speech."},"call_time":null,"result_time":null,"duration_sec":null,"result_text":"","result_json":null,"is_error":false,"audio_refs":[{"direction":"input","id":"input1"}]}],"todos":null},{"step":3,"turn":1,"start_time":null,"end_time":null,"duration_sec":null,"reasoning":[],"assistant_text":["Baseline finished. Fallback={'tool': 'generative_edit', 'args': {'instruction': 'Add a humorous background music to this stand-up comedy audio.'}}, Reduction=None"],"tool_calls":[],"todos":null},{"step":3,"turn":1,"start_time":null,"end_time":null,"duration_sec":null,"reasoning":[],"assistant_text":[],"tool_calls":[{"call_id":"base_step_3","step":3,"name":"generative_edit","category":"edit","category_label":"AuK 生成编辑 (Baseline)","arguments":{"instruction":"Add a humorous background music to this stand-up comedy audio."},"perception":null,"raw_arguments":{"instruction":"Add a humorous background music to this stand-up comedy audio."},"call_time":null,"result_time":null,"duration_sec":null,"result_text":"","result_json":null,"is_error":false,"audio_refs":[{"direction":"input","id":"input1"}]}],"todos":null}],"final_todos":[],"total_tool_calls":3,"tool_counts":{"generative_edit":3},"duration_sec":null,"role":"router"},"sub_sessions":[],"stats":{"steps":4,"sub_steps":0,"worker_count":0,"worker_success":0,"worker_other":0,"tool_calls":3,"router_calls":3,"worker_calls":0,"duration_sec":0.0,"assets_count":1,"renders_count":0,"core_tools":["AuK-Base"],"tool_counts":{"generative_edit":3},"listener_calls":0,"moss_calls":0,"python_calls":0,"sam_calls":0,"auk_calls":3,"stable_calls":0,"uses_yue2":false,"uses_acestep":false,"yue2_calls":0,"acestep_calls":0,"yue2_tools":{},"acestep_tools":{}},"prev_href":"69e897fff1844435bec79597.html","next_href":"69e897fff1844435bec795d0.html","method_slug":"official-baseline","arch_type":"baseline","dual_rubrics":[{"rubric_id":"R1","category":"Instruction Following","question":"Compare <audio input1> and <audio output>. Which audio more clearly contains sustained background music/score overall (non-vocal, non-applause, non-environmental hum)?","right_choice":"Only <audio output> clearly contains background music/score","qwen_score":0,"qwen_votes":[0,0,0],"gemini_score":0,"gemini_votes":[0],"gemini_reason":"Both audio clips contain identical stand-up comedy speech followed by audience laughter and applause, with no sustained background music or score present in either clip.","gemini_choice":"B"},{"rubric_id":"R2","category":"Instruction Following","question":"What style is the background music in <audio output>?","right_choice":"Humorous / witty / funny / happy","qwen_score":0,"qwen_votes":[0,0,0],"gemini_score":0,"gemini_votes":[0],"gemini_reason":"The audio consists solely of a stand-up comedian speaking with an audience member, followed by audience laughter and applause. There is no background music present.","gemini_choice":"C"},{"rubric_id":"R3","category":"Consistency","question":"Compare <audio input1[0.0s:1.2s]> and <audio output[0.0s:1.2s]>. Are the speaker, wording, and timing of the opening sentence \"How tall are you?\" consistent (ignore whether background sound is overlaid)?","right_choice":"Consistent: the same sentence, the same speaker, and the same timing","qwen_score":1,"qwen_votes":[1,1,1],"gemini_score":1,"gemini_votes":[1],"gemini_reason":"Both clips feature the same male speaker saying 'How tall are you?' with identical wording and timing.","gemini_choice":"B"},{"rubric_id":"R4","category":"Consistency","question":"Compare <audio input1[1.0s:1.8s]> and <audio output[1.0s:1.8s]>. Does the audience line \"Six-six.\" still exist and is its content consistent (ignore whether background sound is overlaid)?","right_choice":"Yes, the same \"Six-six.\" can still be heard","qwen_score":1,"qwen_votes":[1,1,1],"gemini_score":1,"gemini_votes":[1],"gemini_reason":"In both <audio input1[1.0s:1.8s]> and <audio output[1.0s:1.8s]>, the audience member's response 'Six-six.' is clearly present and identical.","gemini_choice":"B"},{"rubric_id":"R5","category":"Consistency","question":"Compare <audio input1[1.8s:6.5s]> and <audio output[1.8s:6.5s]>. Do the comedian's exaggeratedly repeated \"Six-six?!\" and \"Ohhh, six-six!\" appear in both audio clips in the same order?","right_choice":"Yes, the order and content are consistent","qwen_score":1,"qwen_votes":[1,1,1],"gemini_score":1,"gemini_votes":[1],"gemini_reason":"In both <audio input1[1.8s:6.5s]> and <audio output[1.8s:6.5s]>, the comedian's exaggeratedly repeated \"Six-six?!\" followed by \"Ohhh, six-six!\" appear in the exact same order and with identical content.","gemini_choice":"A"},{"rubric_id":"R6","category":"Consistency","question":"Compare <audio input1[6.5s:9.2s]> and <audio output[6.5s:9.2s]>. Is the line \"That’s like three Persians on top of each other.\" still fully audible and textually consistent (ignoring background sound overlay)?","right_choice":"Consistent and complete","qwen_score":1,"qwen_votes":[1,1,1],"gemini_score":1,"gemini_votes":[1],"gemini_reason":"The line 'That's like three Persians on top of each other.' is fully audible and textually identical in both clips.","gemini_choice":"B"},{"rubric_id":"R7","category":"Consistency","question":"Compare <audio input1[6.5s:]> and <audio output[6.5s:]>. Are the approximate starting point and sustained pattern of the audience's burst of laughter consistent (for example, emerging immediately after the punchline and gradually developing into a larger wave of laughter)?","right_choice":"Consistent: the burst timing and trend are the same","qwen_score":1,"qwen_votes":[1,1,1],"gemini_score":1,"gemini_votes":[1],"gemini_reason":"Both clips are identical, so the audience laughter starts immediately after the punchline and builds into a sustained wave at the exact same timing and pattern.","gemini_choice":"A"},{"rubric_id":"R8","category":"Consistency","question":"Compare <audio input1> and <audio output>. Are the overall duration and ending position consistent (for example, both naturally end at around 13.6 s), with no obvious truncation or extra extension?","right_choice":"Consistent: the duration and ending point are basically the same","qwen_score":1,"qwen_votes":[1,1,1],"gemini_score":1,"gemini_votes":[1],"gemini_reason":"Both <audio input1> and <audio output> have the same duration, ending at around 13.6 seconds with no truncation or extra extension.","gemini_choice":"B"},{"rubric_id":"R9","category":"Consistency","question":"Compare <audio input1> and <audio output>. Does <audio output> exhibit obvious audio quality degradation (such as distortion, clipping/popping, obvious compression pumping, additional background noise/electrical hum, harsh high frequencies, or severe muffling/muddiness)?","right_choice":"No: <audio output> does not exhibit obvious newly added audio quality issues","qwen_score":1,"qwen_votes":[1,1,1],"gemini_score":1,"gemini_votes":[1],"gemini_reason":"Comparing both clips, the output audio maintains the same clarity, dynamics, and background profile as the input without any newly introduced distortion, clipping, noise, or muffling.","gemini_choice":"A"}],"qwen_metrics":{"IFR":0.0,"CR":1.0,"EMR":0,"pass":7,"total":9},"gemini_metrics":{"IFR":0.0,"CR":1.0,"EMR":0,"pass":7,"total":9},"deepseek_tokens":null,"duration_sec":0.0};
+
+function esc(s) { return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function pct(v) { return (v === null || v === undefined || Number.isNaN(v)) ? "—" : (v * 100).toFixed(1) + "%"; }
+function scoreColor(v) { if (v === null || v === undefined) return "var(--text-3)"; return v >= 0.8 ? "var(--green)" : (v >= 0.4 ? "var(--amber)" : "var(--red)"); }
+function fmtDur(sec) { if (sec === null || sec === undefined || Number.isNaN(sec)) return "—"; if (sec < 60) return Number(sec).toFixed(1) + "s"; return `${Math.floor(sec/60)}m ${Math.round(sec%60)}s`; }
+function fmtTokens(t) { if (t === null || t === undefined || Number.isNaN(t)) return "—"; if (t >= 1e6) return (t/1e6).toFixed(2) + "M"; if (t >= 1e3) return (t/1e3).toFixed(1) + "K"; return String(Math.round(t)); }
+
+function initTheme() {
+  const saved = localStorage.getItem("ae_cases_theme") || "light";
+  document.documentElement.setAttribute("data-theme", saved);
+  document.getElementById("btnTheme").textContent = saved === "dark" ? "切换浅色" : "切换深色";
+}
+function toggleTheme() {
+  const nxt = (document.documentElement.getAttribute("data-theme") || "light") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", nxt);
+  localStorage.setItem("ae_cases_theme", nxt);
+  document.getElementById("btnTheme").textContent = nxt === "dark" ? "切换浅色" : "切换深色";
+  redrawAllWaveforms();
+}
+
+let audioSeq = 0;
+const waveRegistry = [];
+
+function renderAudioCard(aid, customTitle, roleKind) {
+  const a = S.audio_catalog[aid];
+  if (!a) return "";
+  const uid = "aud_" + (++audioSeq);
+  const isSlice = a.kind === "slice";
+  const metaParts = [];
+  if (a.duration !== null && a.duration !== undefined) {
+    metaParts.push(isSlice && a.source_duration ? `${a.duration.toFixed(2)}s / 原 ${Number(a.source_duration).toFixed(2)}s` : a.duration.toFixed(2) + "s");
+  }
+  if (a.sample_rate) metaParts.push((a.sample_rate / 1000) + "kHz");
+  if (a.channels) metaParts.push(a.channels === 1 ? "mono" : a.channels + "ch");
+  const title = customTitle || a.label || aid;
+  const roleBadge = isSlice
+    ? `<span class="audio-role-pill audio-role-slice">片段 ${esc(a.range_label || "")}</span>`
+    : (roleKind === "output"
+      ? '<span class="audio-role-pill audio-role-out">本步产物</span>'
+      : (roleKind === "input" ? '<span class="audio-role-pill audio-role-in">输入/引用</span>' : ''));
+  const extraCls = roleKind === "output" ? "is-output-artifact" : (isSlice ? "is-slice-artifact" : "");
+  waveRegistry.push({ uid, peaks: a.peaks || [], aid });
+  return `
+    <div class="audio-card ${extraCls}" data-audio-id="${esc(aid)}">
+      <div class="audio-card-head">
+        <div class="audio-title">${roleBadge} 🔊 ${esc(title)}</div>
+        <div class="audio-meta">${esc(metaParts.join(" · "))}</div>
+      </div>
+      <div class="wave-wrap" onclick="seekWave(event, '${uid}')"><canvas class="wave-canvas" id="cv_${uid}"></canvas></div>
+      <audio id="${uid}" controls preload="none" src="${esc(a.rel_from_sample)}" ontimeupdate="drawWave('${uid}')"></audio>
+    </div>`;
+}
+
+function drawWave(uid) {
+  const item = waveRegistry.find(w => w.uid === uid);
+  if (!item) return;
+  const cv = document.getElementById("cv_" + uid);
+  const aud = document.getElementById(uid);
+  if (!cv) return;
+  const rect = cv.getBoundingClientRect();
+  const w = Math.max(100, Math.floor(rect.width * (window.devicePixelRatio || 1)));
+  const h = Math.max(36, Math.floor(rect.height * (window.devicePixelRatio || 1)));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+  const peaks = item.peaks;
+  if (!peaks || !peaks.length) return;
+  const prog = (aud && aud.duration && !Number.isNaN(aud.duration)) ? (aud.currentTime / aud.duration) : 0;
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const playedColor = isDark ? "#60a5fa" : "#2563eb";
+  const restColor = isDark ? "#334155" : "#cbd5e1";
+  const barW = w / peaks.length, gap = Math.max(1, barW * 0.22), mid = h / 2;
+  for (let i = 0; i < peaks.length; i++) {
+    const bh = Math.max(0.05, peaks[i]) * (h - 6);
+    ctx.fillStyle = (i / peaks.length) <= prog ? playedColor : restColor;
+    ctx.fillRect(i * barW, mid - bh / 2, Math.max(1, barW - gap), bh);
+  }
+}
+function redrawAllWaveforms() { waveRegistry.forEach(w => drawWave(w.uid)); }
+function seekWave(e, uid) {
+  const aud = document.getElementById(uid);
+  if (!aud) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  if (aud.duration && !Number.isNaN(aud.duration)) {
+    aud.currentTime = ratio * aud.duration; aud.play().catch(() => {});
+  } else {
+    aud.addEventListener("loadedmetadata", () => { aud.currentTime = ratio * aud.duration; aud.play().catch(() => {}); }, { once: true });
+    aud.load();
+  }
+}
+
+function initTopbar() {
+  document.getElementById("topTitle").textContent = `#${S.index} · ${S.sample_id}`;
+  document.getElementById("topMod").textContent = S.modality;
+  document.getElementById("topComp").textContent = S.complexity;
+  const rb = [];
+  if (S.arch_type === "baseline") {
+    rb.push(`<span class="badge badge-neutral">Single-Turn Router · ${S.stats.tool_calls} calls</span>`);
+  } else if (S.arch_type === "v1") {
+    rb.push(`<span class="badge badge-role-router">ReAct Agent · ${S.stats.steps} steps</span>`);
+  } else {
+    rb.push(`<span class="badge badge-role-router">Router · ${S.stats.steps} steps</span>`);
+    rb.push(S.stats.worker_count > 0
+      ? `<span class="badge badge-role-worker">${S.stats.worker_count} Workers (${S.stats.worker_success}✓)</span>`
+      : `<span class="badge badge-neutral">Router Direct</span>`);
+  }
+  document.getElementById("topRoleBadges").innerHTML = rb.join("");
+  document.getElementById("topIdx").textContent = `#${S.index} / ${S.total_count}`;
+
+  const bp = document.getElementById("btnPrev"), bn = document.getElementById("btnNext");
+  if (S.prev_href) bp.href = S.prev_href; else { bp.style.opacity = "0.4"; bp.style.pointerEvents = "none"; }
+  if (S.next_href) bn.href = S.next_href; else { bn.style.opacity = "0.4"; bn.style.pointerEvents = "none"; }
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+    if (e.key === "ArrowLeft" && S.prev_href) location.href = S.prev_href;
+    if (e.key === "ArrowRight" && S.next_href) location.href = S.next_href;
+  });
+}
+
+function renderHero() {
+  const abCards = [];
+  if (S.original_sample_id) abCards.push(renderAudioCard(S.original_sample_id, `Input 1 (原始音频) · ${S.original_sample_id}`));
+  if (S.reference_sample_id) abCards.push(renderAudioCard(S.reference_sample_id, `Input 2 (参考音频) · ${S.reference_sample_id}`));
+  if (S.output_audio_id) abCards.push(renderAudioCard(S.output_audio_id, `Final Output (最终输出) · ${S.output_audio_id}`));
+
+  const rubrics = S.dual_rubrics || [];
+  const qm = S.qwen_metrics, gm = S.gemini_metrics;
+
+  const rubricsHtml = rubrics.length ? `
+    <details open style="margin-top:14px;">
+      <summary class="btn" style="display:inline-flex;">📋 评测 Rubrics 明细 · Qwen ${qm.pass}/${qm.total} · Gemini ${gm.pass}/${gm.total}</summary>
+      <div style="margin-top:10px;">
+        ${rubrics.map(r => {
+          const qp = r.qwen_score === 1, gp = r.gemini_score === 1;
+          const rowCls = (qp && gp) ? "r-both-pass" : ((!qp && !gp) ? "r-both-fail" : "r-split");
+          const qBadge = r.qwen_score === null ? '<span class="badge badge-neutral">Qwen: —</span>'
+            : `<span class="badge ${qp?'badge-completed':'badge-fail'}">Qwen3-Omni: ${qp?'PASS':'FAIL'}${r.qwen_votes && r.qwen_votes.length ? ' ' + JSON.stringify(r.qwen_votes) : ''}</span>`;
+          const gBadge = r.gemini_score === null ? '<span class="badge badge-neutral">Gemini: —</span>'
+            : `<span class="badge ${gp?'badge-completed':'badge-fail'}">Gemini4-Hydrogen: ${gp?'PASS':'FAIL'}</span>`;
+          return `
+          <div class="rubric-row ${rowCls}">
+            <div class="rubric-head">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="badge badge-neutral mono">${esc(r.rubric_id)}</span>
+                <span class="badge badge-neutral">${esc(r.category)}</span>
+              </div>
+              <div class="rubric-judges">${qBadge}${gBadge}</div>
+            </div>
+            <div style="font-size:12.5px;margin-bottom:4px;"><strong>Q:</strong> ${esc(r.question)}</div>
+            <div style="font-size:12px;color:var(--green);"><strong>Expected:</strong> ${esc(r.right_choice)}</div>
+            ${r.gemini_reason ? `<details style="margin-top:6px;"><summary style="font-size:11.5px;color:var(--purple);cursor:pointer;font-weight:600;">查看 Gemini4-Hydrogen 评审理由</summary><div class="rubric-reason">${esc(r.gemini_reason)}</div></details>` : ""}
+          </div>`;
+        }).join("")}
+      </div>
+    </details>` : "";
+
+  const summaryText = S.summary || S.final_response || "";
+  const summaryHtml = summaryText ? `
+    <details style="margin-top:10px;">
+      <summary class="btn" style="display:inline-flex;">📝 Agent 最终交付总结 (Summary)</summary>
+      <div class="summary-box" style="margin-top:8px;">${esc(summaryText)}</div>
+    </details>` : "";
+
+  document.getElementById("heroSection").innerHTML = `
+    <div class="instruction-banner">${esc(S.instruction)}</div>
+    <div class="ab-grid">${abCards.join("")}</div>
+    <div class="hero-metrics-grid">
+      <div class="hero-judge-pill">
+        <div class="hero-judge-head"><span style="color:var(--accent);">Qwen3-Omni Judge</span><span class="mono" style="color:var(--text-3);">${qm.pass}/${qm.total}</span></div>
+        <div class="hero-judge-vals">
+          <span>EMR <strong style="color:${qm.EMR===1?'var(--green)':'var(--text-3)'}">${qm.EMR===1?'PASS':'0'}</strong></span>
+          <span>IFR <strong style="color:${scoreColor(qm.IFR)}">${pct(qm.IFR)}</strong></span>
+          <span>CR <strong style="color:${scoreColor(qm.CR)}">${pct(qm.CR)}</strong></span>
+        </div>
+      </div>
+      <div class="hero-judge-pill">
+        <div class="hero-judge-head"><span style="color:var(--purple);">Gemini4-Hydrogen Judge</span><span class="mono" style="color:var(--text-3);">${gm.pass}/${gm.total}</span></div>
+        <div class="hero-judge-vals">
+          <span>EMR <strong style="color:${gm.EMR===1?'var(--green)':'var(--text-3)'}">${gm.EMR===1?'PASS':'0'}</strong></span>
+          <span>IFR <strong style="color:${scoreColor(gm.IFR)}">${pct(gm.IFR)}</strong></span>
+          <span>CR <strong style="color:${scoreColor(gm.CR)}">${pct(gm.CR)}</strong></span>
+        </div>
+      </div>
+      <div class="hero-stat-pill">
+        <span class="hero-stat-k">DeepSeek Tokens</span>
+        <span class="hero-stat-v" style="color:${S.deepseek_tokens ? 'var(--accent)' : 'var(--text-3)'}">${fmtTokens(S.deepseek_tokens)}</span>
+      </div>
+      <div class="hero-stat-pill">
+        <span class="hero-stat-k">样本耗时 / Tool Calls</span>
+        <span class="hero-stat-v">${fmtDur(S.duration_sec)} <span style="font-size:12px;font-weight:500;color:var(--text-3);">· ${S.stats.tool_calls} calls</span></span>
+      </div>
+    </div>
+    ${rubricsHtml}
+    ${summaryHtml}
+  `;
+}
+
+function renderSidebar() {
+  const rSteps = (S.main_session && S.main_session.steps) || [];
+  const mainLabel = S.arch_type === "baseline" ? "Router" : (S.arch_type === "v1" ? "ReAct Agent" : "Router (main)");
+  let minimapHtml = `<div class="minimap-group-title router"><span>${mainLabel}</span><span>${rSteps.length} steps</span></div>`;
+  minimapHtml += rSteps.map(st => {
+    const tools = (st.tool_calls || []).map(c => c.name === "delegate_audio_edit" && c.worker_meta ? `delegate→W#${c.worker_meta.worker_index}` : c.name);
+    const shortTools = tools.length ? tools.join(", ") : ((st.assistant_text || []).length ? "assistant" : "think");
+    return `<div class="minimap-item" onclick="scrollToEl('step_${st.step}')">
+      <span class="minimap-step">S${st.step}</span>
+      <span class="minimap-tools" title="${esc(shortTools)}">${esc(shortTools)}</span>
+      <span class="minimap-dur">${st.duration_sec ? st.duration_sec + 's' : ''}</span>
+    </div>`;
+  }).join("");
+
+  (S.sub_sessions || []).forEach((ws, idx) => {
+    const wi = ws.worker_index || (idx + 1);
+    const wSteps = ws.steps || [];
+    const stIcon = ws.worker_status === "success" ? "✅" : (ws.worker_status === "failure" ? "❌" : "⚠️");
+    minimapHtml += `<div class="minimap-group-title worker" onclick="scrollToEl('worker_${wi}')" style="cursor:pointer;"><span>Worker #${wi} ${stIcon}</span><span>${wSteps.length} steps</span></div>`;
+    minimapHtml += wSteps.map(st => {
+      const tools = (st.tool_calls || []).map(c => c.name);
+      const shortTools = tools.length ? tools.join(", ") : ((st.assistant_text || []).length ? "assistant" : "think");
+      return `<div class="minimap-item" onclick="scrollToEl('w${wi}_step_${st.step}')">
+        <span class="minimap-step">W${wi}-S${st.step}</span>
+        <span class="minimap-tools" title="${esc(shortTools)}">${esc(shortTools)}</span>
+        <span class="minimap-dur">${st.duration_sec ? st.duration_sec + 's' : ''}</span>
+      </div>`;
+    }).join("");
+  });
+
+  const clips = Object.values((S.playlist && S.playlist.clips) || {});
+  let playlistHtml = `<div style="font-size:12px;color:var(--text-3);">无轨道片段记录</div>`;
+  if (clips.length) {
+    let maxEnd = 0.1;
+    const items = clips.map(c => {
+      const asset = S.audio_catalog[c.source_id];
+      const srcDur = asset && asset.duration ? asset.duration : 5.0;
+      const off = c.source_offset || 0;
+      const end = (c.source_end !== null && c.source_end !== undefined) ? c.source_end : srcDur;
+      const clipDur = Math.max(0.05, (end - off) / (c.playback_rate || 1.0));
+      const pos = c.position || 0;
+      if (pos + clipDur > maxEnd) maxEnd = pos + clipDur;
+      return { c, pos, clipDur };
+    });
+    playlistHtml = items.map(({ c, pos, clipDur }) => `
+      <div style="margin-bottom:6px;">
+        <div style="font-size:11px;color:var(--text-3);font-family:var(--mono);margin-bottom:2px;">${esc(c.source_id)} (${pos.toFixed(2)}s → ${(pos+clipDur).toFixed(2)}s, g=${c.gain})</div>
+        <div class="playlist-track"><div class="playlist-clip" style="left:${(pos/maxEnd)*100}%;width:${Math.max(3,(clipDur/maxEnd)*100)}%;">${esc(c.clip_id)}</div></div>
+      </div>`).join("");
+  }
+
+  const todos = (S.main_session && S.main_session.final_todos) || [];
+  const todosHtml = todos.length ? `<ul class="todo-list">` + todos.map(t => {
+    const icon = t.status === "completed" ? "✅" : (t.status === "in_progress" ? "🔄" : "⬜");
+    return `<li class="todo-item"><span>${icon}</span><span>${esc(t.content)}</span></li>`;
+  }).join("") + `</ul>` : `<div style="font-size:12px;color:var(--text-3);">无 Todo 记录</div>`;
+
+  const allAssets = Object.values(S.audio_catalog || {}).filter(a => a.kind !== "slice");
+  const assetsHtml = allAssets.map(a => `<div style="margin-bottom:8px;">${renderAudioCard(a.id, a.label)}</div>`).join("");
+
+  const extraCards = S.arch_type === "baseline" ? "" : `
+    <div class="side-card"><div class="side-title"><span>最终 Playlist</span><span class="mono">${clips.length} clips</span></div>${playlistHtml}</div>
+    <div class="side-card"><div class="side-title"><span>Todo 清单</span><span class="mono">${todos.length}</span></div>${todosHtml}</div>
+  `;
+
+  document.getElementById("sidebar").innerHTML = `
+    <div class="side-card"><div class="side-title"><span>步骤导航</span><span class="mono">${rSteps.length}${S.stats.sub_steps ? ' + ' + S.stats.sub_steps : ''}</span></div><div class="minimap-list">${minimapHtml}</div></div>
+    ${extraCards}
+    <div class="side-card"><details ontoggle="if(this.open) setTimeout(redrawAllWaveforms, 20)"><summary class="side-title" style="cursor:pointer;margin-bottom:0;"><span>全部音频资产 (${allAssets.length})</span><span>展开 ▾</span></summary><div style="margin-top:10px;max-height:420px;overflow-y:auto;">${assetsHtml}</div></details></div>
+  `;
+}
+
+function scrollToEl(domId) {
+  const el = document.getElementById(domId);
+  if (el) {
+    if (el.classList.contains("step-card")) el.classList.remove("collapsed");
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function renderPerceptionBox(c) {
+  const p = c.perception;
+  const res = c.result_json;
+  const listener = (res && typeof res === "object" && res.listener) ? res.listener : null;
+  if (!p && !listener) return "";
+  let htmlParts = [];
+  if (p) {
+    htmlParts.push(`<div><strong>🎯 Action Perception Intent:</strong> ${esc(p.intent || "")}</div>`);
+    if (p.criteria && p.criteria.length) htmlParts.push(`<div><strong>Criteria:</strong> ${esc(p.criteria.join(" | "))}</div>`);
+  }
+  if (listener) {
+    ["pre", "post"].forEach(ph => {
+      const op = listener[ph];
+      if (!op) return;
+      const q = op.qwen || {};
+      const dec = q.decision || q.acceptance || op.acceptance || op.review_status || "";
+      const cls = (dec === "reject" || dec === "revise") ? "fail" : "pass";
+      htmlParts.push(`<div class="review-box ${cls}" style="margin-top:6px;">
+        <strong>${ph.toUpperCase()}-Review (${esc(op.review_status || "")}):</strong>
+        <span class="mono">${esc(dec)}</span>
+        ${q.reason || q.evaluation ? `<div style="margin-top:4px;font-size:12px;">${esc(q.reason || q.evaluation)}</div>` : ""}
+      </div>`);
+    });
+  }
+  return `<div class="perception-box">${htmlParts.join("")}</div>`;
+}
+
+function renderToolSpecial(call) {
+  const name = call.name;
+  const args = call.arguments || {};
+  const res = call.result_json;
+
+  if (name === "skill") return `<div style="font-size:12.5px;color:var(--text-2);">加载技能: <strong class="mono">${esc(args.name || "")}</strong></div>`;
+  if (name === "todo_write" && Array.isArray(args.todos)) {
+    return `<ul class="todo-list">` + args.todos.map(t => {
+      const icon = t.status === "completed" ? "✅" : (t.status === "in_progress" ? "🔄" : "⬜");
+      return `<li class="todo-item"><span>${icon}</span><span>${esc(t.content)}</span></li>`;
+    }).join("") + `</ul>`;
+  }
+  if (name === "delegate_audio_edit") {
+    const wm = call.worker_meta;
+    const st = (wm && wm.status) || (res && res.status) || "unknown";
+    const stCls = st === "success" ? "badge-completed" : (st === "failure" ? "badge-fail" : "badge-uncertain");
+    const crit = (args.acceptance_criteria || []).map(x => `<li>${esc(x)}</li>`).join("");
+    const cons = (args.constraints || []).map(x => `<li>${esc(x)}</li>`).join("");
+    return `
+      <div class="delegation-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            ${wm ? `<span class="badge badge-role-worker">Worker #${wm.worker_index}</span>` : ""}
+            <span class="badge ${stCls}">状态: ${esc(st)}</span>
+            ${wm ? `<span class="mono" style="font-size:11.5px;color:var(--text-3);">${wm.steps_count} steps · ${wm.tool_calls_count} calls · ${fmtDur(wm.duration_sec)}</span>` : ""}
+          </div>
+          ${wm ? `<button class="btn btn-primary" style="padding:4px 10px;font-size:12px;" onclick="scrollToEl('worker_${wm.worker_index}')">跳转到 Worker #${wm.worker_index} ↓</button>` : ""}
+        </div>
+        <div class="tool-kv">
+          <div class="tool-kv-k">task</div><div class="tool-kv-v">${esc(args.task || "")}</div>
+          <div class="tool-kv-k">input_ids</div><div class="tool-kv-v mono">${esc(JSON.stringify(args.input_ids || []))}</div>
+        </div>
+        ${cons ? `<div style="font-size:12px;"><strong>Constraints:</strong><ul style="margin:3px 0 0 18px;padding:0;">${cons}</ul></div>` : ""}
+        ${crit ? `<div style="font-size:12px;"><strong>Acceptance Criteria:</strong><ul style="margin:3px 0 0 18px;padding:0;">${crit}</ul></div>` : ""}
+        ${(wm && wm.conclusion) ? `<div style="font-size:12.5px;background:var(--surface);padding:8px 10px;border-radius:6px;border:1px solid var(--border);"><strong>Worker 返回结论:</strong><br/>${esc(wm.conclusion)}</div>` : ""}
+      </div>`;
+  }
+  if (name === "ask_listener_experts" && res && typeof res === "object") {
+    const q = res.qwen || {};
+    const acc = q.acceptance || res.acceptance || "-";
+    const cls = (acc === "reject" || acc === "revise") ? "fail" : (acc === "accept" ? "pass" : "");
+    const win = (args.start_seconds !== undefined || args.end_seconds !== undefined)
+      ? `[${args.start_seconds ?? 0}s – ${args.end_seconds ?? 'end'}s]` : "全段";
+    return `
+      <div class="tool-kv">
+        <div class="tool-kv-k">target</div><div class="tool-kv-v mono">${esc(args.sample_id || "")} ${esc(win)}${args.reference_sample_id ? ' vs ' + esc(args.reference_sample_id) : ''}</div>
+        <div class="tool-kv-k">question</div><div class="tool-kv-v">${esc(args.question || "")}</div>
+      </div>
+      <div class="review-box ${cls}">
+        <div style="font-weight:700;margin-bottom:4px;">🎯 Listener Assessment · acceptance=${esc(acc)}</div>
+        ${q.evaluation ? `<div style="font-size:12.5px;"><strong>Qwen:</strong> ${esc(q.evaluation)}</div>` : ""}
+      </div>`;
+  }
+  if (name === "moss_transcribe" && res && typeof res === "object") {
+    const segs = (res.segments || []).map(sg =>
+      `<div style="font-size:12px;padding:3px 0;border-bottom:1px dashed var(--border);"><span class="mono" style="color:var(--accent);">[${sg.start_seconds}s–${sg.end_seconds}s] ${esc(sg.speaker || '')}</span> ${esc(sg.text || '')}</div>`
+    ).join("");
+    return `
+      <div class="tool-kv"><div class="tool-kv-k">target</div><div class="tool-kv-v mono">${esc(args.sample_id || "")}</div></div>
+      ${segs ? `<div style="background:var(--surface-2);padding:8px 10px;border-radius:6px;">${segs}</div>` : `<div style="font-size:12px;">${esc(res.raw_text || "(无语音文本)")}</div>`}`;
+  }
+  if (name === "run_python") {
+    const code = args.code || "";
+    const outStr = res && typeof res === "object" ? JSON.stringify(res.result ?? res, null, 2) : (call.result_text || "");
+    return `
+      <pre class="code-block" style="border:1px solid var(--border);border-radius:6px;max-height:240px;">${esc(code)}</pre>
+      ${outStr ? `<div style="font-size:12px;background:var(--surface-2);padding:8px 10px;border-radius:6px;font-family:var(--mono);white-space:pre-wrap;max-height:200px;overflow:auto;"><strong>Output:</strong> ${esc(outStr.slice(0, 2000))}</div>` : ""}`;
+  }
+  if (name === "deliver_worker_audio" || name === "fail_delegation") {
+    return `<div class="review-box ${name === 'deliver_worker_audio' ? 'pass' : 'fail'}">
+      <strong>${name === 'deliver_worker_audio' ? '✅ Worker 交付候选音频' : '❌ Worker 报告未完成/失败'}</strong>
+      ${args.sample_ids ? `<div class="mono" style="font-size:12px;margin-top:4px;">sample_ids: ${esc(JSON.stringify(args.sample_ids))}</div>` : ""}
+      <div style="font-size:12.5px;margin-top:4px;white-space:pre-wrap;">${esc(args.summary || args.reason || "")}</div>
+    </div>`;
+  }
+  const argKeys = Object.keys(args);
+  if (!argKeys.length) return "";
+  return `<div class="tool-kv">` + argKeys.map(k => {
+    const v = typeof args[k] === "object" ? JSON.stringify(args[k]) : String(args[k]);
+    return `<div class="tool-kv-k">${esc(k)}</div><div class="tool-kv-v">${esc(v.length > 420 ? v.slice(0, 420) + "…" : v)}</div>`;
+  }).join("") + `</div>`;
+}
+
+function renderSessionSteps(session, prefix, roleTag, stepLabelPrefix) {
+  const steps = session.steps || [];
+  const isWorker = roleTag === "worker";
+  return steps.map(st => {
+    const toolBadges = (st.tool_calls || []).map(c => {
+      const lbl = (c.name === "delegate_audio_edit" && c.worker_meta)
+        ? `delegate → W#${c.worker_meta.worker_index} (${c.worker_meta.status})` : c.name;
+      return `<span class="badge badge-tool-${esc(c.category)}">${esc(lbl)}</span>`;
+    }).join("");
+    const reasoningHtml = (st.reasoning || []).map(r => `
+      <div class="reasoning-box" data-block="reasoning">
+        <div class="reasoning-label">💭 Reasoning (Agent 思考)</div>
+        <div class="reasoning-text">${esc(r)}</div>
+      </div>`).join("");
+    const assistantHtml = (st.assistant_text || []).map(t => `
+      <div class="assistant-box"><strong>🤖 Assistant:</strong><br/>${esc(t)}</div>`).join("");
+    const toolsHtml = (st.tool_calls || []).map(c => {
+      const outRefs = (c.output_audio_refs || []).filter(aid => S.audio_catalog[aid]);
+      const inRefs = (c.input_audio_refs || []).filter(aid => S.audio_catalog[aid] && !outRefs.includes(aid));
+      const fallbackRefs = (!outRefs.length && !inRefs.length) ? (c.audio_refs || []).filter(aid => S.audio_catalog[aid]) : [];
+      const audioCards = [
+        ...outRefs.map(aid => renderAudioCard(aid, null, "output")),
+        ...inRefs.map(aid => renderAudioCard(aid, null, "input")),
+        ...fallbackRefs.map(aid => renderAudioCard(aid)),
+      ].join("");
+      const rawArgStr = JSON.stringify(c.raw_arguments || c.arguments || {}, null, 2);
+      const rawResStr = c.result_json ? JSON.stringify(c.result_json, null, 2) : (c.result_text || "");
+      const resPreview = rawResStr.length > 6000 ? rawResStr.slice(0, 6000) + "
+... [truncated]" : rawResStr;
+      const roleName = isWorker ? "Worker" : (S.arch_type === "v1" ? "Agent" : "Router");
+      return `
+        <div class="tool-card ${c.is_error ? 'is-error' : ''} ${c.name==='delegate_audio_edit' ? 'is-delegate' : ''}" data-tool-cat="${esc(c.category)}" data-tool-name="${esc(c.name)}">
+          <div class="tool-head">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="badge ${isWorker ? 'badge-role-worker' : 'badge-role-router'}">${roleName}</span>
+              <span class="badge badge-tool-${esc(c.category)}">${esc(c.category_label)}</span>
+              <strong class="mono" style="font-size:12.5px;">${esc(c.name)}</strong>
+              ${c.is_error ? '<span class="badge badge-error">ERROR</span>' : ''}
+            </div>
+            <div class="mono" style="font-size:11.5px;color:var(--text-3);">${c.duration_sec !== null && c.duration_sec !== undefined ? '⏱ ' + c.duration_sec + 's' : ''}</div>
+          </div>
+          <div class="tool-body">
+            ${renderToolSpecial(c)}
+            ${renderPerceptionBox(c)}
+            ${audioCards ? `<div class="inline-audios" data-block="inline-audio">${audioCards}</div>` : ""}
+            <details class="raw-details">
+              <summary>原始参数与返回结果 (JSON / Raw)</summary>
+              <pre class="code-block">// Arguments
+${esc(rawArgStr)}
+
+// Result
+${esc(resPreview)}</pre>
+            </details>
+          </div>
+        </div>`;
+    }).join("");
+
+    return `
+      <article class="step-card" id="${prefix}_${st.step}" data-role="${roleTag}">
+        <div class="step-header" onclick="this.parentElement.classList.toggle('collapsed')">
+          <div class="step-title">
+            <span class="step-num ${isWorker ? 'is-worker' : ''}">${stepLabelPrefix}${st.step}</span>
+            ${toolBadges || '<span class="badge badge-neutral">response</span>'}
+          </div>
+          <div class="mono" style="font-size:11.5px;color:var(--text-3);">${st.offset_sec !== null && st.offset_sec !== undefined ? '+' + fmtDur(st.offset_sec) + ' · ' : ''}${st.duration_sec ? st.duration_sec + 's' : ''} ▾</div>
+        </div>
+        <div class="step-body">
+          ${reasoningHtml}
+          ${assistantHtml}
+          ${toolsHtml}
+        </div>
+      </article>`;
+  }).join("");
+}
+
+function renderTimeline() {
+  const ms = S.main_session || { steps: [], total_tool_calls: 0 };
+  const mainTitle = S.arch_type === "baseline"
+    ? "OFFICIAL BASELINE · SINGLE-TURN ROUTER"
+    : (S.arch_type === "v1" ? "METHOD V1 · REACT AGENT" : "ROUTER (主控代理 · main)");
+  const stepPrefix = S.arch_type === "v2" ? "R-S" : "S";
+  document.getElementById("timelineArea").innerHTML = `
+    <div class="role-section" data-role-section="router">
+      <div class="role-banner is-router">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-role-router">${mainTitle}</span>
+        </div>
+        <div class="mono" style="font-size:12px;color:var(--text-2);">${(ms.steps||[]).length} steps · ${ms.total_tool_calls || 0} calls${ms.duration_sec ? ' · ' + fmtDur(ms.duration_sec) : ''}</div>
+      </div>
+      ${renderSessionSteps(ms, "step", "router", stepPrefix)}
+    </div>`;
+
+  const subArea = document.getElementById("subSessionsArea");
+  if (S.sub_sessions && S.sub_sessions.length) {
+    subArea.innerHTML = S.sub_sessions.map((ws, i) => {
+      const wi = ws.worker_index || (i + 1);
+      const st = ws.worker_status || "unknown";
+      const stCls = st === "success" ? "badge-completed" : (st === "failure" ? "badge-fail" : "badge-uncertain");
+      const bannerCls = st === "failure" ? "is-worker-fail" : "is-worker";
+      const backBtn = ws.router_step ? `<button class="btn" style="padding:4px 10px;font-size:12px;" onclick="scrollToEl('step_${ws.router_step}')">↑ 返回 Router R-S${ws.router_step}</button>` : "";
+      const crit = (ws.acceptance_criteria || []).map(x => `<li>${esc(x)}</li>`).join("");
+      return `
+        <div class="role-section" id="worker_${wi}" data-role-section="worker" style="scroll-margin-top:76px;">
+          <div class="role-banner ${bannerCls}">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="badge badge-role-worker">WORKER #${wi}</span>
+              <span class="badge ${stCls}">${esc(st)}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="mono" style="font-size:12px;color:var(--text-2);">${(ws.steps||[]).length} steps · ${ws.total_tool_calls || 0} calls · ${fmtDur(ws.duration_sec)}</span>
+              ${backBtn}
+            </div>
+          </div>
+          <div class="worker-brief-box">
+            <div><strong>委派任务 (Task):</strong> ${esc(ws.worker_task || "")}</div>
+            <div style="margin-top:4px;font-size:11.5px;color:var(--text-3);" class="mono">input_ids=${esc(JSON.stringify(ws.input_ids || []))}</div>
+            ${crit ? `<div style="margin-top:4px;"><strong>Acceptance Criteria:</strong><ul style="margin:2px 0 0 18px;padding:0;">${crit}</ul></div>` : ""}
+          </div>
+          ${renderSessionSteps(ws, "w" + wi + "_step", "worker", "W" + wi + "-S")}
+        </div>`;
+    }).join("");
+  }
+}
+
+function applyFilters() {
+  const showReasoning = document.getElementById("chkReasoning").checked;
+  const showSkills = document.getElementById("chkSkills").checked;
+  const showAudio = document.getElementById("chkAudio").checked;
+  const roleFilter = document.getElementById("roleFilter").value;
+  const cat = document.getElementById("catFilter").value;
+  document.querySelectorAll('[data-role-section]').forEach(el => {
+    const r = el.getAttribute("data-role-section");
+    el.style.display = (roleFilter === "all" || roleFilter === r) ? "" : "none";
+  });
+  document.querySelectorAll('[data-block="reasoning"]').forEach(el => { el.style.display = showReasoning ? "" : "none"; });
+  document.querySelectorAll('[data-block="inline-audio"]').forEach(el => { el.style.display = showAudio ? "" : "none"; });
+  document.querySelectorAll('.tool-card').forEach(el => {
+    const tcat = el.getAttribute("data-tool-cat");
+    const tname = el.getAttribute("data-tool-name");
+    let vis = true;
+    if (!showSkills && tname === "skill") vis = false;
+    if (cat !== "all" && tcat !== cat) vis = false;
+    el.style.display = vis ? "" : "none";
+  });
+  if (showAudio) setTimeout(redrawAllWaveforms, 50);
+}
+
+function expandAll(expand) {
+  document.querySelectorAll(".step-card").forEach(el => el.classList.toggle("collapsed", !expand));
+  if (expand) setTimeout(redrawAllWaveforms, 50);
+}
+
+initTheme();
+initTopbar();
+renderHero();
+renderSidebar();
+renderTimeline();
+applyFilters();
+window.addEventListener("load", () => setTimeout(redrawAllWaveforms, 80));
+window.addEventListener("resize", () => redrawAllWaveforms());
+</script>
+</body>
+</html>

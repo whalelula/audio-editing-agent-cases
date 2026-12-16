@@ -4,3 +4,4 @@ __pycache__/
 Thumbs.db
 .sync_tmp/
 .sync_archive.tar.gz
+_raw_sources/
