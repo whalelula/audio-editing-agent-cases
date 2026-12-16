@@ -1629,7 +1629,7 @@ function renderSessionSteps(session, prefix, roleTag, stepLabelPrefix) {{
       ].join("");
       const rawArgStr = JSON.stringify(c.raw_arguments || c.arguments || {{}}, null, 2);
       const rawResStr = c.result_json ? JSON.stringify(c.result_json, null, 2) : (c.result_text || "");
-      const resPreview = rawResStr.length > 6000 ? rawResStr.slice(0, 6000) + "\n... [truncated]" : rawResStr;
+      const resPreview = rawResStr.length > 6000 ? rawResStr.slice(0, 6000) + "\\n... [truncated]" : rawResStr;
       const roleName = isWorker ? "Worker" : (S.arch_type === "v1" ? "Agent" : "Router");
       return `
         <div class="tool-card ${{c.is_error ? 'is-error' : ''}} ${{c.name==='delegate_audio_edit' ? 'is-delegate' : ''}}" data-tool-cat="${{esc(c.category)}}" data-tool-name="${{esc(c.name)}}">
