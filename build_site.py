@@ -1252,7 +1252,7 @@ function renderAudioCard(aid, customTitle, roleKind) {{
   const roleBadge = isSlice
     ? `<span class="audio-role-pill audio-role-slice">片段 ${{esc(a.range_label || "")}}</span>`
     : (roleKind === "output"
-      ? '<span class="audio-role-pill audio-role-out">本步产物</span>'
+      ? '<span class="audio-role-pill audio-role-out">输出产物</span>'
       : (roleKind === "input" ? '<span class="audio-role-pill audio-role-in">输入/引用</span>' : ''));
   const extraCls = roleKind === "output" ? "is-output-artifact" : (isSlice ? "is-slice-artifact" : "");
   waveRegistry.push({{ uid, peaks: a.peaks || [], aid }});
@@ -1619,9 +1619,24 @@ function renderSessionSteps(session, prefix, roleTag, stepLabelPrefix) {{
     const assistantHtml = (st.assistant_text || []).map(t => `
       <div class="assistant-box"><strong>🤖 Assistant:</strong><br/>${{esc(t)}}</div>`).join("");
     const toolsHtml = (st.tool_calls || []).map(c => {{
-      const outRefs = (c.output_audio_refs || []).filter(aid => S.audio_catalog[aid]);
-      const inRefs = (c.input_audio_refs || []).filter(aid => S.audio_catalog[aid] && !outRefs.includes(aid));
-      const fallbackRefs = (!outRefs.length && !inRefs.length) ? (c.audio_refs || []).filter(aid => S.audio_catalog[aid]) : [];
+      const outSet = new Set();
+      const inSet = new Set();
+      const pushId = (setObj, x) => {{ if (typeof x === "string" && S.audio_catalog[x]) setObj.add(x); }};
+      (c.output_audio_refs || []).forEach(x => pushId(outSet, x));
+      (c.input_audio_refs || []).forEach(x => pushId(inSet, x));
+      if (!outSet.size && !inSet.size && Array.isArray(c.audio_refs)) {{
+        c.audio_refs.forEach(item => {{
+          if (item && typeof item === "object" && typeof item.id === "string") {{
+            if (item.direction === "output") pushId(outSet, item.id);
+            else pushId(inSet, item.id);
+          }}
+        }});
+      }}
+      const outRefs = [...outSet];
+      const inRefs = [...inSet].filter(aid => !outSet.has(aid));
+      const fallbackRefs = (!outRefs.length && !inRefs.length)
+        ? (c.audio_refs || []).filter(aid => typeof aid === "string" && S.audio_catalog[aid])
+        : [];
       const audioCards = [
         ...outRefs.map(aid => renderAudioCard(aid, null, "output")),
         ...inRefs.map(aid => renderAudioCard(aid, null, "input")),
@@ -1784,6 +1799,138 @@ def generate_qr_png(url: str, output_path: Path) -> None:
     print(f"[QR] 已生成高清二维码: {output_path} ({img.size[0]}x{img.size[1]}px) -> {url}")
 
 
+def normalize_trajectory_audio_refs(s_obj: dict[str, Any]) -> None:
+    """规范化所有步骤的输入/输出音频引用，确保存在不同于输入的输出产物时必然渲染输出播放器。"""
+    catalog = s_obj.get("audio_catalog") or {}
+    if not catalog:
+        return
+
+    def add_unique(dst: list[str], items: Any) -> None:
+        if isinstance(items, str):
+            items = [items]
+        if not isinstance(items, (list, tuple)):
+            return
+        for x in items:
+            if isinstance(x, str) and x in catalog and x not in dst:
+                dst.append(x)
+
+    # 预先汇总每个 Worker 明确交付的输出音频（deliver_worker_audio）
+    worker_delivered: dict[Any, list[str]] = {}
+    for w in (s_obj.get("sub_sessions") or []):
+        widx = w.get("worker_index")
+        delivered: list[str] = []
+        for st in (w.get("steps") or []):
+            for wc in (st.get("tool_calls") or []):
+                if wc.get("name") == "deliver_worker_audio":
+                    wargs = wc.get("arguments") or {}
+                    if isinstance(wargs, dict):
+                        add_unique(delivered, wargs.get("sample_ids"))
+                    add_unique(delivered, wc.get("output_audio_refs"))
+        if widx is not None:
+            worker_delivered[widx] = delivered
+
+    sessions: list[dict[str, Any]] = []
+    if isinstance(s_obj.get("main_session"), dict):
+        sessions.append(s_obj["main_session"])
+    for w in (s_obj.get("sub_sessions") or []):
+        if isinstance(w, dict):
+            sessions.append(w)
+
+    orig_inputs = {
+        x for x in (s_obj.get("original_sample_id"), s_obj.get("reference_sample_id"))
+        if isinstance(x, str) and x in catalog
+    }
+
+    for sess in sessions:
+        for st in (sess.get("steps") or []):
+            for c in (st.get("tool_calls") or []):
+                name = c.get("name") or ""
+                args = c.get("arguments") if isinstance(c.get("arguments"), dict) else {}
+                res_j = c.get("result_json") if isinstance(c.get("result_json"), dict) else {}
+
+                out_refs: list[str] = []
+                in_refs: list[str] = []
+                explicit_inputs: set[str] = set()
+
+                # 1) 兼容对象式 audio_refs（如 Official Baseline 的 {direction, id}）
+                raw_audio_refs = c.get("audio_refs") or []
+                for item in raw_audio_refs:
+                    if isinstance(item, dict) and isinstance(item.get("id"), str):
+                        aid = item["id"]
+                        if item.get("direction") == "output":
+                            add_unique(out_refs, aid)
+                        else:
+                            add_unique(in_refs, aid)
+                            explicit_inputs.add(aid)
+
+                # 2) 收集原有字符串引用
+                add_unique(out_refs, c.get("output_audio_refs"))
+                add_unique(in_refs, c.get("input_audio_refs"))
+
+                # 3) 提取工具显式输入参数（用于保证“输出音频不同于输入音频”）
+                if name not in ("workflow_finish", "deliver_worker_audio"):
+                    for k in ("sample_id", "input_id", "source_id", "reference_sample_id", "audio_id", "target_sample_id"):
+                        v = args.get(k)
+                        if isinstance(v, str) and v in catalog:
+                            explicit_inputs.add(v)
+                            add_unique(in_refs, v)
+                    for k in ("input_ids", "sample_ids"):
+                        v = args.get(k)
+                        if isinstance(v, list):
+                            for x in v:
+                                if isinstance(x, str) and x in catalog:
+                                    explicit_inputs.add(x)
+                                    add_unique(in_refs, x)
+
+                # 4) 按工具类型补齐真实输出产物
+                if name == "delegate_audio_edit":
+                    priority_outs: list[str] = []
+                    add_unique(priority_outs, res_j.get("artifact_ids"))
+                    wm = c.get("worker_meta") if isinstance(c.get("worker_meta"), dict) else {}
+                    widx = wm.get("worker_index")
+                    if widx in worker_delivered:
+                        add_unique(priority_outs, worker_delivered[widx])
+                    # 将明确交付的产物置顶，再追加原有产物
+                    merged_outs: list[str] = []
+                    add_unique(merged_outs, priority_outs)
+                    add_unique(merged_outs, out_refs)
+                    out_refs = merged_outs
+
+                elif name == "workflow_finish":
+                    fin_outs: list[str] = []
+                    add_unique(fin_outs, args.get("render_id"))
+                    add_unique(fin_outs, res_j.get("render_id"))
+                    add_unique(fin_outs, s_obj.get("output_audio_id"))
+                    # 若最终输出与原始输入不同，标记为输出产物并移出输入列表
+                    fin_outs = [x for x in fin_outs if x not in orig_inputs]
+                    merged_outs = []
+                    add_unique(merged_outs, fin_outs)
+                    add_unique(merged_outs, out_refs)
+                    out_refs = merged_outs
+                    in_refs = [x for x in in_refs if x not in out_refs]
+
+                elif name == "deliver_worker_audio":
+                    deliv_outs: list[str] = []
+                    add_unique(deliv_outs, args.get("sample_ids"))
+                    add_unique(deliv_outs, out_refs)
+                    out_refs = [x for x in deliv_outs if x not in orig_inputs]
+                    in_refs = [x for x in in_refs if x not in out_refs]
+
+                elif name == "run_python":
+                    add_unique(out_refs, res_j.get("new_sample_ids"))
+                    for r in (res_j.get("renders") or []):
+                        if isinstance(r, dict):
+                            add_unique(out_refs, r.get("render_id"))
+
+                # 5) 严格确保输出产物不同于当前步骤的输入音频
+                out_refs = [x for x in out_refs if x not in explicit_inputs]
+                in_refs = [x for x in in_refs if x not in out_refs]
+
+                c["output_audio_refs"] = out_refs
+                c["input_audio_refs"] = in_refs
+                c["audio_refs"] = out_refs + in_refs
+
+
 def main() -> None:
     sel_data = json.loads((HYDROGEN_DIR / "selection_human50.json").read_text(encoding="utf-8"))
     selected_ids: list[str] = sel_data["selected_ids"]
@@ -1917,6 +2064,7 @@ def main() -> None:
                 # 非 I/O 且源端未成功转码的中间资产，从 catalog 中移除避免死播放器
                 del catalog[aid]
             s_obj["audio_catalog"] = catalog
+            normalize_trajectory_audio_refs(s_obj)
 
             # 组装干净的样本页 JSON（去除内部实验名、人工评测字段）
             s_obj["exp_name"] = m_cfg["label"]
