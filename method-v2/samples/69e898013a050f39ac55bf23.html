@@ -78,7 +78,7 @@ html, body {
   background: var(--bg); color: var(--text);
   font-family: var(--sans); font-size: 14px; line-height: 1.55;
   -webkit-text-size-adjust: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -212,21 +212,59 @@ a:hover { text-decoration: underline; }
 .hero-stat-v { font-family: var(--mono); font-size: 16px; font-weight: 800; }
 
 .workspace { display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 1024px) { .workspace { grid-template-columns: 1fr; } }
-.sidebar { position: sticky; top: 68px; max-height: calc(100vh - 84px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-@media (max-width: 1024px) { .sidebar { position: static; max-height: none; } }
+.sidebar {
+  position: sticky;
+  top: calc(var(--topbar-h, 64px) + 12px);
+  max-height: calc(100vh - var(--topbar-h, 64px) - 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-self: start;
+  display: flex; flex-direction: column; gap: 12px;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
 .side-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow-sm); }
 .side-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); margin: 0 0 10px 0; display: flex; justify-content: space-between; align-items: center; }
 
 .minimap-group-title { font-size: 11px; font-weight: 700; padding: 4px 6px; border-radius: 5px; margin: 6px 0 4px 0; display: flex; justify-content: space-between; }
 .minimap-group-title.router { background: var(--accent-soft); color: var(--accent); }
 .minimap-group-title.worker { background: var(--purple-soft); color: var(--purple); }
-.minimap-list { display: flex; flex-direction: column; gap: 3px; max-height: 360px; overflow-y: auto; }
-.minimap-item { display: flex; align-items: center; gap: 7px; padding: 4px 7px; border-radius: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; border: 1px solid transparent; }
+.minimap-list { display: flex; flex-direction: column; gap: 3px; max-height: min(46vh, 420px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.minimap-item { display: flex; align-items: center; gap: 7px; padding: 4px 7px; border-radius: 6px; font-size: 12px; color: var(--text-2); cursor: pointer; border: 1px solid transparent; transition: background 0.14s ease, border-color 0.14s ease; }
 .minimap-item:hover { background: var(--surface-2); border-color: var(--border); }
+.minimap-item.is-active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); font-weight: 600; }
+.minimap-item.is-active .minimap-step { color: var(--accent); }
 .minimap-step { font-family: var(--mono); font-weight: 700; font-size: 11px; color: var(--text-3); min-width: 34px; }
 .minimap-tools { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
 .minimap-dur { font-family: var(--mono); font-size: 10.5px; color: var(--text-3); }
+
+.mobile-nav-fab {
+  display: none; position: fixed; right: 16px; bottom: 20px; z-index: 85;
+  align-items: center; gap: 6px; padding: 10px 15px; border-radius: 999px;
+  border: 1px solid var(--accent); background: var(--accent); color: #fff;
+  font-size: 13px; font-weight: 700; font-family: var(--sans); cursor: pointer;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+}
+.sidebar-backdrop {
+  display: none; position: fixed; inset: 0; z-index: 88;
+  background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px);
+}
+.sidebar-close-btn { display: none; }
+
+@media (max-width: 1024px) {
+  .workspace { grid-template-columns: 1fr; }
+  .mobile-nav-fab { display: inline-flex; }
+  .sidebar-backdrop.open { display: block; }
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 90;
+    width: min(330px, 86vw); max-height: 100vh;
+    background: var(--bg); padding: 14px; border-right: 1px solid var(--border);
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.25);
+    transform: translateX(-105%); transition: transform 0.22s ease;
+  }
+  .sidebar.mobile-open { transform: translateX(0); }
+  .sidebar-close-btn { display: inline-flex; }
+}
 
 .traj-toolbar {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -251,7 +289,7 @@ a:hover { text-decoration: underline; }
   padding: 11px 14px; margin-bottom: 10px; font-size: 12.5px; word-break: break-word;
 }
 
-.step-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 11px; box-shadow: var(--shadow-sm); overflow: hidden; scroll-margin-top: 76px; }
+.step-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 11px; box-shadow: var(--shadow-sm); overflow: hidden; scroll-margin-top: calc(var(--topbar-h, 64px) + 16px); }
 .step-header { background: var(--surface-2); padding: 9px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; user-select: none; flex-wrap: wrap; }
 .step-header:hover { background: var(--surface-3); }
 .step-title { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
@@ -356,7 +394,9 @@ pre.code-block { margin: 0; padding: 10px; font-family: var(--mono); font-size: 
   <section class="hero-card" id="heroSection"></section>
 
   <section class="workspace">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileNav(false)"></div>
     <aside class="sidebar" id="sidebar"></aside>
+    <button class="mobile-nav-fab" id="mobileNavFab" onclick="toggleMobileNav(true)">☰ 步骤导航</button>
     <div class="main-col">
       <div class="traj-toolbar">
         <div class="filter-checks">
@@ -598,7 +638,7 @@ function renderSidebar() {
   minimapHtml += rSteps.map(st => {
     const tools = (st.tool_calls || []).map(c => c.name === "delegate_audio_edit" && c.worker_meta ? `delegate→W#${c.worker_meta.worker_index}` : c.name);
     const shortTools = tools.length ? tools.join(", ") : ((st.assistant_text || []).length ? "assistant" : "think");
-    return `<div class="minimap-item" onclick="scrollToEl('step_${st.step}')">
+    return `<div class="minimap-item" data-target="step_${st.step}" onclick="scrollToEl('step_${st.step}')">
       <span class="minimap-step">S${st.step}</span>
       <span class="minimap-tools" title="${esc(shortTools)}">${esc(shortTools)}</span>
       <span class="minimap-dur">${st.duration_sec ? st.duration_sec + 's' : ''}</span>
@@ -613,7 +653,7 @@ function renderSidebar() {
     minimapHtml += wSteps.map(st => {
       const tools = (st.tool_calls || []).map(c => c.name);
       const shortTools = tools.length ? tools.join(", ") : ((st.assistant_text || []).length ? "assistant" : "think");
-      return `<div class="minimap-item" onclick="scrollToEl('w${wi}_step_${st.step}')">
+      return `<div class="minimap-item" data-target="w${wi}_step_${st.step}" onclick="scrollToEl('w${wi}_step_${st.step}')">
         <span class="minimap-step">W${wi}-S${st.step}</span>
         <span class="minimap-tools" title="${esc(shortTools)}">${esc(shortTools)}</span>
         <span class="minimap-dur">${st.duration_sec ? st.duration_sec + 's' : ''}</span>
@@ -657,18 +697,80 @@ function renderSidebar() {
   `;
 
   document.getElementById("sidebar").innerHTML = `
-    <div class="side-card"><div class="side-title"><span>步骤导航</span><span class="mono">${rSteps.length}${S.stats.sub_steps ? ' + ' + S.stats.sub_steps : ''}</span></div><div class="minimap-list">${minimapHtml}</div></div>
+    <div class="side-card"><div class="side-title"><span>步骤导航</span><span style="display:inline-flex;align-items:center;gap:8px;"><span class="mono">${rSteps.length}${S.stats.sub_steps ? ' + ' + S.stats.sub_steps : ''}</span><button class="btn sidebar-close-btn" style="padding:2px 8px;font-size:11px;" onclick="toggleMobileNav(false)">✕</button></span></div><div class="minimap-list" id="minimapList">${minimapHtml}</div></div>
     ${extraCards}
     <div class="side-card"><details ontoggle="if(this.open) setTimeout(redrawAllWaveforms, 20)"><summary class="side-title" style="cursor:pointer;margin-bottom:0;"><span>全部音频资产 (${allAssets.length})</span><span>展开 ▾</span></summary><div style="margin-top:10px;max-height:420px;overflow-y:auto;">${assetsHtml}</div></details></div>
   `;
 }
 
+function toggleMobileNav(open) {
+  const sb = document.getElementById("sidebar");
+  const bd = document.getElementById("sidebarBackdrop");
+  if (!sb || !bd) return;
+  sb.classList.toggle("mobile-open", !!open);
+  bd.classList.toggle("open", !!open);
+}
+
 function scrollToEl(domId) {
+  toggleMobileNav(false);
   const el = document.getElementById(domId);
   if (el) {
     if (el.classList.contains("step-card")) el.classList.remove("collapsed");
     el.scrollIntoView({ behavior: "smooth", block: "start" });
+    setActiveNavItem(domId);
   }
+}
+
+let activeNavId = null;
+function setActiveNavItem(domId) {
+  if (!domId || domId === activeNavId) return;
+  activeNavId = domId;
+  const listEl = document.getElementById("minimapList");
+  if (!listEl) return;
+  listEl.querySelectorAll(".minimap-item.is-active").forEach(x => x.classList.remove("is-active"));
+  const cur = listEl.querySelector(`.minimap-item[data-target="${domId}"]`);
+  if (cur) {
+    cur.classList.add("is-active");
+    const cTop = cur.offsetTop - listEl.offsetTop;
+    const cBot = cTop + cur.offsetHeight;
+    if (cTop < listEl.scrollTop + 16 || cBot > listEl.scrollTop + listEl.clientHeight - 16) {
+      listEl.scrollTop = Math.max(0, cTop - listEl.clientHeight / 2 + cur.offsetHeight / 2);
+    }
+  }
+}
+
+function syncTopbarHeight() {
+  const tb = document.querySelector(".topbar");
+  if (tb && tb.offsetHeight) {
+    document.documentElement.style.setProperty("--topbar-h", tb.offsetHeight + "px");
+  }
+}
+
+function initScrollSpy() {
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const cards = document.querySelectorAll(".step-card");
+    if (!cards || !cards.length) return;
+    const tb = document.querySelector(".topbar");
+    const offset = (tb && tb.offsetHeight ? tb.offsetHeight : 64) + 36;
+    let bestId = null;
+    for (let i = 0; i < cards.length; i++) {
+      const rect = cards[i].getBoundingClientRect();
+      if (rect.top <= offset) bestId = cards[i].id;
+      else break;
+    }
+    if (!bestId) bestId = cards[0].id;
+    setActiveNavItem(bestId);
+  };
+  window.addEventListener("scroll", () => {
+    if (!ticking) {
+      ticking = true;
+      if (typeof requestAnimationFrame === "function") requestAnimationFrame(update);
+      else setTimeout(update, 16);
+    }
+  }, { passive: true });
+  update();
 }
 
 function renderPerceptionBox(c) {
@@ -897,7 +999,7 @@ function renderTimeline() {
       const backBtn = ws.router_step ? `<button class="btn" style="padding:4px 10px;font-size:12px;" onclick="scrollToEl('step_${ws.router_step}')">↑ 返回 Router R-S${ws.router_step}</button>` : "";
       const crit = (ws.acceptance_criteria || []).map(x => `<li>${esc(x)}</li>`).join("");
       return `
-        <div class="role-section" id="worker_${wi}" data-role-section="worker" style="scroll-margin-top:76px;">
+        <div class="role-section" id="worker_${wi}" data-role-section="worker" style="scroll-margin-top:calc(var(--topbar-h, 64px) + 16px);">
           <div class="role-banner ${bannerCls}">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <span class="badge badge-role-worker">WORKER #${wi}</span>
@@ -949,12 +1051,14 @@ function expandAll(expand) {
 
 initTheme();
 initTopbar();
+syncTopbarHeight();
 renderHero();
 renderSidebar();
 renderTimeline();
 applyFilters();
-window.addEventListener("load", () => setTimeout(redrawAllWaveforms, 80));
-window.addEventListener("resize", () => redrawAllWaveforms());
+initScrollSpy();
+window.addEventListener("load", () => { syncTopbarHeight(); setTimeout(redrawAllWaveforms, 80); });
+window.addEventListener("resize", () => { syncTopbarHeight(); redrawAllWaveforms(); });
 </script>
 </body>
 </html>
